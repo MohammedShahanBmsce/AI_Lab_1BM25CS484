@@ -1,0 +1,105 @@
+# Resolution Proof: John likes peanuts
+
+def complement(literal):
+    if literal.startswith("~"):
+        return literal[1:]
+    return "~" + literal
+
+# Knowledge Base (CNF clauses)
+clauses = [
+    {"~Food(Peanuts)", "Likes(John,Peanuts)"},  # C1
+    {"~Eats(Anil,Peanuts)", "Killed(Anil)",
+     "Food(Peanuts)"},                         # C2
+    {"~Alive(Anil)", "~Killed(Anil)"},          # C3
+    {"Eats(Anil,Peanuts)"},                     # C4
+    {"Alive(Anil)"},                            # C5
+
+    # Negation of the goal
+    {"~Likes(John,Peanuts)"}                    # C6
+]
+
+# Store proof steps
+proof = []
+seen = set()
+
+def clause_key(clause):
+    return frozenset(clause)
+
+for c in clauses:
+    seen.add(clause_key(c))
+
+# Resolution algorithm
+def resolution():
+    global clauses
+
+    while True:
+        new_clauses = []
+
+        for i in range(len(clauses)):
+            for j in range(i + 1, len(clauses)):
+
+                c1 = clauses[i]
+                c2 = clauses[j]
+
+                for literal in c1:
+                    opposite = complement(literal)
+
+                    if opposite in c2:
+
+                        # Apply resolution rule
+                        resolvent = (
+                            c1 - {literal}
+                        ) | (
+                            c2 - {opposite}
+                        )
+
+                        # Skip tautological clauses
+                        if any(complement(x) in resolvent
+                               for x in resolvent):
+                            continue
+
+                        key = clause_key(resolvent)
+
+                        if key not in seen:
+                            seen.add(key)
+                            new_clauses.append(resolvent)
+
+                            proof.append(
+                                (c1, c2, literal, resolvent)
+                            )
+
+                            # Empty clause means contradiction
+                            if not resolvent:
+                                return True
+
+        if not new_clauses:
+            return False
+
+        clauses.extend(new_clauses)
+
+# Display initial clauses
+print("KNOWLEDGE BASE:")
+for i, c in enumerate(clauses):
+    print(f"C{i+1}: {' OR '.join(sorted(c))}")
+
+# Perform resolution
+result = resolution()
+
+print("\nRESOLUTION PROOF TREE:")
+
+for i, (c1, c2, pivot, res) in enumerate(proof, 1):
+    print(f"\nStep {i}:")
+    print("Parent 1:", " OR ".join(sorted(c1)))
+    print("Parent 2:", " OR ".join(sorted(c2)))
+    print("Resolving literal:", pivot)
+    print("Result:", " OR ".join(sorted(res))
+          if res else "EMPTY CLAUSE (□)")
+
+if result:
+    print("\nCONTRADICTION FOUND!")
+    print("Therefore, John likes peanuts is PROVED.")
+else:
+    print("\nProof could not be completed.")
+print("     ")
+print("Mohammed Shahan")
+print("1BM25CS484")
